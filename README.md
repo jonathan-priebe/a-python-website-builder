@@ -1,136 +1,136 @@
 # Website Builder
 
-Ein Python-basiertes Webinterface zum Erstellen und Verwalten von Websites, das in einem Docker-Container läuft.
+A Python-based web interface for creating and managing websites, running in a Docker container.
 
 ## Features
 
-- Webbasiertes Interface zum Erstellen von Websites
-- Einfacher WYSIWYG-Editor für HTML
-- Website-Vorschau direkt im Browser
-- Verwaltung mehrerer Websites
-- Persistente Speicherung der erstellten Websites
-- Vollständig containerisiert mit Docker
+- Web-based interface for creating websites
+- Simple WYSIWYG editor for HTML
+- Website preview directly in the browser
+- Management of multiple websites
+- Persistent storage of created websites
+- Fully containerized with Docker
 
-## Voraussetzungen
+## Prerequisites
 
 - Docker
 - Docker Compose
 
 ## Installation
 
-1. In das Projektverzeichnis wechseln:
+1. Navigate to the project directory:
 
 ```bash
 cd projektbuilder
 ```
 
-2. Optionale Konfiguration erstellen:
+2. Create optional configuration:
 
 ```bash
 cp .env.example .env
 ```
 
-Dann die `.env`-Datei nach Bedarf anpassen.
+Then adjust the `.env` file as needed.
 
-## Verwendung
+## Usage
 
-### Mit Docker Compose starten
+### Start with Docker Compose
 
 ```bash
 docker-compose up -d
 ```
 
-Der Website Builder ist nun unter `http://localhost:40999` erreichbar.
+The Website Builder is now accessible at `http://localhost:40999`.
 
-### Logs anzeigen
+### View logs
 
 ```bash
 docker-compose logs -f websitebuilder
 ```
 
-### Container stoppen
+### Stop container
 
 ```bash
 docker-compose down
 ```
 
-### Container stoppen und Volumes löschen
+### Stop container and delete volumes
 
 ```bash
 docker-compose down -v
 ```
 
-## Projektstruktur
+## Project Structure
 
 ```
 projektbuilder/
 ├── docker/
-│   ├── Dockerfile          # Docker-Image-Definition
-│   └── entrypoint.sh       # Container-Startskript
+│   ├── Dockerfile          # Docker image definition
+│   └── entrypoint.sh       # Container startup script
 ├── websitebuilder/
-│   ├── app.py              # Flask-Hauptanwendung
-│   ├── requirements.txt    # Python-Abhängigkeiten
+│   ├── app.py              # Flask main application
+│   ├── requirements.txt    # Python dependencies
 │   ├── static/
 │   │   ├── css/
 │   │   │   └── style.css   # Styling
 │   │   └── js/
-│   │       └── app.js      # Frontend-Logik
+│   │       └── app.js      # Frontend logic
 │   └── templates/
-│       └── index.html      # Haupt-HTML-Template
-├── websites/               # Erstellte Websites (wird automatisch erstellt)
-├── .env.example            # Beispiel-Umgebungsvariablen
-├── .gitignore              # Git-Ignore-Datei
-├── docker-compose.yml      # Docker-Compose-Konfiguration
-└── README.md               # Diese Datei
+│       └── index.html      # Main HTML template
+├── websites/               # Created websites (created automatically)
+├── .env.example            # Example environment variables
+├── .gitignore              # Git ignore file
+├── docker-compose.yml      # Docker Compose configuration
+└── README.md               # This file
 ```
 
-## Konfiguration
+## Configuration
 
-Die folgenden Umgebungsvariablen können in der `.env`-Datei konfiguriert werden:
+The following environment variables can be configured in the `.env` file:
 
-| Variable | Beschreibung | Standard |
-|----------|--------------|----------|
-| `PORT` | Port für das Webinterface | `40999` |
-| `DEBUG` | Debug-Modus aktivieren | `False` |
-| `WEBSITES_DIR` | Verzeichnis für erstellte Websites | `/app/websites` |
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `PORT` | Port for the web interface | `40999` |
+| `DEBUG` | Enable debug mode | `False` |
+| `WEBSITES_DIR` | Directory for created websites | `/app/websites` |
 
-## API-Endpunkte
+## API Endpoints
 
-Der Website Builder bietet folgende REST-API-Endpunkte:
+The Website Builder offers the following REST API endpoints:
 
-### Websites verwalten
+### Managing Websites
 
-- `GET /api/websites` - Alle Websites auflisten
-- `POST /api/websites` - Neue Website erstellen
-- `GET /api/websites/<name>` - Website-Details abrufen
-- `PUT /api/websites/<name>` - Website aktualisieren
-- `DELETE /api/websites/<name>` - Website löschen
+- `GET /api/websites` - List all websites
+- `POST /api/websites` - Create new website
+- `GET /api/websites/<name>` - Retrieve website details
+- `PUT /api/websites/<name>` - Update website
+- `DELETE /api/websites/<name>` - Delete website
 
-### Vorschau
+### Preview
 
-- `GET /preview/<name>` - Website-Vorschau anzeigen
+- `GET /preview/<name>` - Display website preview
 
-## Bedienung des Website Builders
+## Using the Website Builder
 
-1. **Neue Website erstellen:**
-   - Name, Titel und Beschreibung eingeben
-   - Auf "Website erstellen" klicken
+1. **Create new website:**
+   - Enter name, title, and description
+   - Click "Create Website"
 
-2. **Website bearbeiten:**
-   - Auf "Bearbeiten" bei der gewünschten Website klicken
-   - HTML-Code im Editor anpassen
-   - Konfiguration (Titel, Beschreibung) bearbeiten
-   - Auf "Speichern" klicken
+2. **Edit website:**
+   - Click "Edit" for the desired website
+   - Adjust HTML code in the editor
+   - Edit configuration (title, description)
+   - Click "Save"
 
-3. **Website-Vorschau:**
-   - Auf "Vorschau" klicken, um die Website in einem neuen Tab anzusehen
+3. **Website preview:**
+   - Click "Preview" to view the website in a new tab
 
-4. **Website löschen:**
-   - Auf "Löschen" klicken und Aktion bestätigen
+4. **Delete website:**
+   - Click "Delete" and confirm action
 
-## Entwicklung
+## Development
 
-### Lokales Testen ohne Docker
+### Local testing without Docker
 
 ```bash
 cd websitebuilder
@@ -141,7 +141,7 @@ export PORT=40999
 python app.py
 ```
 
-### Docker-Image neu erstellen
+### Rebuild Docker image
 
 ```bash
 docker-compose build --no-cache
@@ -150,40 +150,40 @@ docker-compose up -d
 
 ## Troubleshooting
 
-### Port bereits in Verwendung
+### Port already in use
 
-Falls Port 40999 bereits belegt ist, in der `.env`-Datei einen anderen Port konfigurieren:
+If port 40999 is already occupied, configure a different port in the `.env` file:
 
 ```
 PORT=41000
 ```
 
-### Container startet nicht
+### Container does not start
 
-Logs überprüfen:
+Check logs:
 
 ```bash
 docker-compose logs websitebuilder
 ```
 
-### Websites werden nicht gespeichert
+### Websites are not being saved
 
-Sicherstellen, dass das `websites`-Verzeichnis die richtigen Berechtigungen hat und das Volume korrekt gemountet ist.
+Ensure that the `websites` directory has the correct permissions and the volume is mounted correctly.
 
-## Sicherheitshinweise
+## Security Notes
 
-⚠ Dieses Tool ist für lokale Entwicklung und Testzwecke gedacht. Für den Produktionseinsatz sollten folgende Maßnahmen ergriffen werden:
+⚠ This tool is intended for local development and testing purposes. For production use, the following measures should be taken:
 
-- Authentifizierung implementieren
-- Input-Validierung verstärken
-- HTTPS verwenden
-- Sicherheits-Header setzen
-- Rate-Limiting aktivieren
+- Implement authentication
+- Strengthen input validation
+- Use HTTPS
+- Set security headers
+- Enable rate limiting
 
-## Lizenz
+## License
 
-Dieses Projekt steht unter der MIT-Lizenz.
+This project is licensed under the MIT License.
 
 ## Support
 
-Bei Fragen oder Problemen bitte ein Issue erstellen.
+For questions or problems, please create an issue.
