@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editor - {{ website_name }}</title>
+
+    <!-- GrapesJS CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/grapesjs/dist/css/grapes.min.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body, html {
+            height: 100%;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+        }
+
+        #editor-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        /* Top Bar */
+        .editor-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            z-index: 1000;
+        }
+
+        .editor-title {
+            font-size: 18px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .editor-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+
+        .btn-save {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-save:hover {
+            background: #059669;
+        }
+
+        .btn-preview {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .btn-preview:hover {
+            background: #2563eb;
+        }
+
+        .btn-back {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+        .btn-back:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        /* GrapesJS Editor */
+        #gjs {
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* Move panels to left side - GrapesJS layout override */
+        .gjs-one-bg, .gjs-two-bg {
+            background-color: #2d3748;
+        }
+
+        .gjs-block {
+            border-radius: 4px;
+            transition: all 0.2s;
+        }
+
+        .gjs-block:hover {
+            transform: scale(1.05);
+        }
+
+        /* Force GrapesJS Canvas to display properly */
+        .gjs-cv-canvas {
+            width: 100% !important;
+            height: 100% !important;
+            top: 0 !important;
+            left: 0 !important;
+            right: 0 !important;
+            bottom: 0 !important;
+        }
+
+        .gjs-frame {
+            width: 100% !important;
+            height: 100% !important;
+            border: none !important;
+        }
+
+        #gjs {
+            position: relative !important;
+        }
+
+        /* Make sure canvas wrapper takes full space */
+        .gjs-cv-canvas__frames {
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        /* Fix wrapper element */
+        [data-gjs-type="wrapper"] {
+            min-height: 100vh !important;
+            width: 100% !important;
+        }
+
+        /* Toast Notifications */
+        .toast {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 500;
+            z-index: 10000;
+            animation: slideIn 0.3s ease-out;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .toast.success { background: #10b981; }
+        .toast.error { background: #ef4444; }
+        .toast.info { background: #3b82f6; }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Loading Indicator */
+        .loading {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 20px 40px;
+            border-radius: 8px;
+            z-index: 10001;
+            display: none;
+        }
+
+        .loading.active { display: block; }
+
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top: 3px solid white;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Code View Modal */
+        .code-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 10000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .code-modal.active { display: flex; }
+
+        .code-modal-content {
+            background: #1e1e1e;
+            width: 90%;
+            max-width: 1200px;
+            height: 80vh;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .code-modal-header {
+            background: #2d2d2d;
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #444;
+        }
+
+        .code-modal-tabs {
+            display: flex;
+            gap: 10px;
+        }
+
+        .code-tab-btn {
+            padding: 8px 16px;
+            background: transparent;
+            color: #aaa;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .code-tab-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .code-tab-btn:hover {
+            background: #444;
+            color: white;
+        }
+
+        .code-modal-body {
+            flex: 1;
+            overflow: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .code-content {
+            display: none;
+            flex: 1;
+            padding: 20px;
+        }
+
+        .code-content.active { display: block; }
+
+        .code-pre {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 20px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            overflow: auto;
+            margin: 0;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .code-textarea {
+            width: 100%;
+            height: 100%;
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 20px;
+            border: none;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            resize: none;
+            outline: none;
+        }
+
+        .code-textarea:focus {
+            background: #252525;
+        }
+
+        .code-modal-actions {
+            padding: 15px 20px;
+            background: #2d2d2d;
+            border-top: 1px solid #444;
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .btn-apply-code {
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .btn-apply-code:hover {
+            background: #059669;
+        }
+
+        .btn-close-code {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .btn-close-code:hover {
+            background: #dc2626;
+        }
+
+        /* Quick Edit Toolbar */
+        #quick-edit-toolbar {
+            position: fixed;
+            top: 70px;
+            right: 20px;
+            background: #2d3748;
+            border: 1px solid #4a5568;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            z-index: 9999;
+            display: none;
+            min-width: 280px;
+            max-width: 350px;
+            color: white;
+        }
+
+        #quick-edit-toolbar.active {
+            display: block;
+        }
+
+        .toolbar-header {
+            font-weight: bold;
+            font-size: 14px;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #4a5568;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .toolbar-close {
+            background: none;
+            border: none;
+            color: #aaa;
+            cursor: pointer;
+            font-size: 18px;
+            padding: 0;
+            width: 24px;
+            height: 24px;
+        }
+
+        .toolbar-close:hover {
+            color: white;
+        }
+
+        .toolbar-section {
+            margin-bottom: 12px;
+        }
+
+        .toolbar-section-title {
+            font-size: 12px;
+            color: #a0aec0;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+        }
+
+        .toolbar-input {
+            width: 100%;
+            padding: 6px 8px;
+            background: #1a202c;
+            border: 1px solid #4a5568;
+            border-radius: 4px;
+            color: white;
+            font-size: 13px;
+            margin-bottom: 6px;
+        }
+
+        .toolbar-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .toolbar-button {
+            padding: 6px 12px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-right: 6px;
+            margin-bottom: 6px;
+        }
+
+        .toolbar-button:hover {
+            background: #5568d3;
+        }
+
+        .toolbar-button-danger {
+            background: #ef4444;
+        }
+
+        .toolbar-button-danger:hover {
+            background: #dc2626;
+        }
+
+        .toolbar-color-input {
+            width: 100%;
+            height: 40px;
+            border: 1px solid #4a5568;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .toolbar-select {
+            width: 100%;
+            padding: 6px 8px;
+            background: #1a202c;
+            border: 1px solid #4a5568;
+            border-radius: 4px;
+            color: white;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .toolbar-select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div id="editor-container">
+        <!-- Header -->
+        <div class="editor-header">
+            <div class="editor-title">
+                <span>✏️</span>
+                <span>Editor: {{ website_name }}</span>
+            </div>
+            <div class="editor-actions">
+                <button class="btn btn-back" onclick="goBack()">← Zurück</button>
+                <button class="btn btn-preview" onclick="toggleCodeView()">{ } Code</button>
+                <button class="btn btn-preview" onclick="previewWebsite()">👁️ Vorschau</button>
+                <button class="btn btn-save" onclick="saveWebsite()">💾 Speichern</button>
+            </div>
+        </div>
+
+        <!-- GrapesJS Editor with custom layout -->
+        <div id="editor-wrapper" style="display: flex; flex: 1; overflow: hidden;">
+            <!-- Left Sidebar -->
+            <div id="left-sidebar" style="width: 250px; background: #2d3748; border-right: 1px solid #444; overflow-y: auto;">
+                <div class="blocks-container"></div>
+                <div class="layers-container"></div>
+                <div class="styles-container"></div>
+            </div>
+
+            <!-- Main Canvas -->
+            <div id="gjs" style="flex: 1;"></div>
+        </div>
+    </div>
+
+    <!-- Loading Indicator -->
+    <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <div>Laden...</div>
+    </div>
+
+    <!-- Quick Edit Toolbar -->
+    <div id="quick-edit-toolbar">
+        <div class="toolbar-header">
+            <span id="toolbar-element-type">Element bearbeiten</span>
+            <button class="toolbar-close" onclick="hideQuickEditToolbar()">✕</button>
+        </div>
+        <div id="toolbar-content">
+            <!-- Content will be dynamically populated -->
+        </div>
+    </div>
+
+    <!-- Code View Modal -->
+    <div class="code-modal" id="codeModal">
+        <div class="code-modal-content">
+            <div class="code-modal-header">
+                <div class="code-modal-tabs">
+                    <button class="code-tab-btn active" onclick="switchCodeTab('html')">HTML</button>
+                    <button class="code-tab-btn" onclick="switchCodeTab('css')">CSS</button>
+                </div>
+                <button class="btn-close-code" onclick="toggleCodeView()">✕ Schließen</button>
+            </div>
+            <div class="code-modal-body">
+                <div class="code-content active" id="htmlCode">
+                    <textarea class="code-textarea" id="htmlTextarea" spellcheck="false"></textarea>
+                </div>
+                <div class="code-content" id="cssCode">
+                    <textarea class="code-textarea" id="cssTextarea" spellcheck="false"></textarea>
+                </div>
+            </div>
+            <div class="code-modal-actions">
+                <button class="btn-apply-code" onclick="applyCodeChanges()">✓ Änderungen übernehmen</button>
+                <button class="btn-close-code" onclick="toggleCodeView()">Abbrechen</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- GrapesJS JS -->
+    <script src="https://unpkg.com/grapesjs"></script>
+
+    <script>
+        const websiteName = "{{ website_name }}";
+        let editor;
+
+        // Initialize GrapesJS Editor
+        function initEditor() {
+            console.log('Initializing GrapesJS editor...');
+
+            try {
+                editor = grapesjs.init({
+                    container: '#gjs',
+                    height: '100%',
+                    width: 'auto',
+                    storageManager: false,
+                    fromElement: false,
+
+                    // Canvas configuration
+                    canvas: {
+                        scripts: [],
+                        styles: []
+                    },
+
+                    // Panels configuration - empty to allow custom layout
+                    panels: { defaults: [] },
+
+                    // Block manager on the left
+                    blockManager: {
+                        appendTo: '.blocks-container',
+                        blocks: []
+                    },
+
+                    // Style manager on the left
+                    styleManager: {
+                        appendTo: '.styles-container',
+                        sectors: [{
+                            name: 'Größe & Position',
+                            open: true,
+                            buildProps: ['width', 'height', 'max-width', 'min-height', 'margin', 'padding'],
+                            properties: [{
+                                type: 'integer',
+                                name: 'Breite',
+                                property: 'width',
+                                units: ['px', '%', 'em', 'rem', 'vw'],
+                                defaults: 'auto'
+                            }, {
+                                type: 'integer',
+                                name: 'Höhe',
+                                property: 'height',
+                                units: ['px', '%', 'em', 'rem', 'vh'],
+                                defaults: 'auto'
+                            }, {
+                                type: 'integer',
+                                name: 'Max. Breite',
+                                property: 'max-width',
+                                units: ['px', '%', 'em', 'rem'],
+                            }, {
+                                type: 'integer',
+                                name: 'Min. Höhe',
+                                property: 'min-height',
+                                units: ['px', '%', 'em', 'rem', 'vh'],
+                            }, {
+                                property: 'margin',
+                                name: 'Außenabstand',
+                                properties: [{
+                                    name: 'Oben',
+                                    property: 'margin-top',
+                                    type: 'integer',
+                                    units: ['px', '%', 'em', 'rem'],
+                                    defaults: '0'
+                                }, {
+                                    name: 'Rechts',
+                                    property: 'margin-right',
+                                    type: 'integer',
+                                    units: ['px', '%', 'em', 'rem'],
+                                    defaults: '0'
+                                }, {
+                                    name: 'Unten',
+                                    property: 'margin-bottom',
+                                    type: 'integer',
+                                    units: ['px', '%', 'em', 'rem'],
+                                    defaults: '0'
+                                }, {
+                                    name: 'Links',
+                                    property: 'margin-left',
+                                    type: 'integer',
+                                    units: ['px', '%', 'em', 'rem'],
+                                    defaults: '0'
+                                }]
+                            }, {
+                                property: 'padding',
+                                name: 'Innenabstand',
+                                properties: [{
+                                    name: 'Oben',
+                                    property: 'padding-top',
+                                    type: 'integer',
+                                    units: ['px', '%', 'em', 'rem'],
+                                    defaults: '0'
+                                }, {
+                                    name: 'Rechts',
+                                    property: 'padding-right',
+                                    type: 'integer',
+                                    units: ['px', '%', 'em', 'rem'],
+                                    defaults: '0'
+                                }, {
+                                    name: 'Unten',
+                                    property: 'padding-bottom',
+                                    type: 'integer',
+                                    units: ['px', '%', 'em', 'rem'],
+                                    defaults: '0'
+                                }, {
+                                    name: 'Links',
+                                    property: 'padding-left',
+                                    type: 'integer',
+                                    units: ['px', '%', 'em', 'rem'],
+                                    defaults: '0'
+                                }]
+                            }]
+                        }, {
+                            name: 'Typografie',
+                            open: false,
+                            buildProps: ['font-family', 'font-size', 'font-weight', 'letter-spacing', 'color', 'line-height', 'text-align', 'text-decoration', 'text-transform'],
+                            properties: [{
+                                name: 'Schriftart',
+                                property: 'font-family',
+                                type: 'select',
+                                defaults: 'Arial, sans-serif',
+                                options: [
+                                    {value: 'Arial, sans-serif', name: 'Arial'},
+                                    {value: 'Helvetica, sans-serif', name: 'Helvetica'},
+                                    {value: 'Georgia, serif', name: 'Georgia'},
+                                    {value: 'Times New Roman, serif', name: 'Times New Roman'},
+                                    {value: 'Courier New, monospace', name: 'Courier New'},
+                                    {value: 'Verdana, sans-serif', name: 'Verdana'}
+                                ]
+                            }, {
+                                name: 'Schriftgröße',
+                                property: 'font-size',
+                                type: 'integer',
+                                units: ['px', 'em', 'rem'],
+                                defaults: '16px'
+                            }, {
+                                name: 'Schriftstärke',
+                                property: 'font-weight',
+                                type: 'select',
+                                defaults: 'normal',
+                                options: [
+                                    {value: '300', name: 'Leicht'},
+                                    {value: 'normal', name: 'Normal'},
+                                    {value: 'bold', name: 'Fett'},
+                                    {value: '900', name: 'Extra Fett'}
+                                ]
+                            }, {
+                                name: 'Textfarbe',
+                                property: 'color',
+                                type: 'color'
+                            }, {
+                                name: 'Zeilenhöhe',
+                                property: 'line-height',
+                                type: 'integer',
+                                units: ['px', 'em', 'rem'],
+                            }, {
+                                name: 'Textausrichtung',
+                                property: 'text-align',
+                                type: 'radio',
+                                defaults: 'left',
+                                options: [
+                                    {value: 'left', name: 'Links'},
+                                    {value: 'center', name: 'Mitte'},
+                                    {value: 'right', name: 'Rechts'},
+                                    {value: 'justify', name: 'Blocksatz'}
+                                ]
+                            }, {
+                                name: 'Textdekoration',
+                                property: 'text-decoration',
+                                type: 'select',
+                                defaults: 'none',
+                                options: [
+                                    {value: 'none', name: 'Keine'},
+                                    {value: 'underline', name: 'Unterstrichen'},
+                                    {value: 'line-through', name: 'Durchgestrichen'}
+                                ]
+                            }, {
+                                name: 'Textumwandlung',
+                                property: 'text-transform',
+                                type: 'select',
+                                defaults: 'none',
+                                options: [
+                                    {value: 'none', name: 'Keine'},
+                                    {value: 'uppercase', name: 'GROSSBUCHSTABEN'},
+                                    {value: 'lowercase', name: 'kleinbuchstaben'},
+                                    {value: 'capitalize', name: 'Erster Buchstabe Groß'}
+                                ]
+                            }]
+                        }, {
+                            name: 'Hintergrund & Farben',
+                            open: false,
+                            buildProps: ['background-color', 'background', 'background-image', 'background-size', 'background-position'],
+                            properties: [{
+                                name: 'Hintergrundfarbe',
+                                property: 'background-color',
+                                type: 'color'
+                            }, {
+                                name: 'Hintergrund Gradient',
+                                property: 'background',
+                                type: 'select',
+                                defaults: 'none',
+                                options: [
+                                    {value: 'none', name: 'Keiner'},
+                                    {value: 'linear-gradient(to right, #667eea, #764ba2)', name: 'Lila Gradient'},
+                                    {value: 'linear-gradient(to right, #f093fb, #f5576c)', name: 'Pink Gradient'},
+                                    {value: 'linear-gradient(to right, #4facfe, #00f2fe)', name: 'Blau Gradient'},
+                                    {value: 'linear-gradient(to right, #43e97b, #38f9d7)', name: 'Grün Gradient'},
+                                    {value: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', name: 'Diagonal Lila'}
+                                ]
+                            }, {
+                                name: 'Hintergrundbild',
+                                property: 'background-image',
+                                type: 'file'
+                            }, {
+                                name: 'Hintergrund Größe',
+                                property: 'background-size',
+                                type: 'select',
+                                defaults: 'auto',
+                                options: [
+                                    {value: 'auto', name: 'Auto'},
+                                    {value: 'cover', name: 'Abdecken'},
+                                    {value: 'contain', name: 'Enthalten'}
+                                ]
+                            }, {
+                                name: 'Hintergrund Position',
+                                property: 'background-position',
+                                type: 'select',
+                                defaults: 'center center',
+                                options: [
+                                    {value: 'center center', name: 'Mitte'},
+                                    {value: 'top left', name: 'Oben Links'},
+                                    {value: 'top center', name: 'Oben Mitte'},
+                                    {value: 'top right', name: 'Oben Rechts'},
+                                    {value: 'bottom left', name: 'Unten Links'},
+                                    {value: 'bottom center', name: 'Unten Mitte'},
+                                    {value: 'bottom right', name: 'Unten Rechts'}
+                                ]
+                            }]
+                        }, {
+                            name: 'Rahmen & Formen',
+                            open: false,
+                            buildProps: ['border', 'border-radius', 'border-width', 'border-style', 'border-color'],
+                            properties: [{
+                                name: 'Rahmenbreite',
+                                property: 'border-width',
+                                type: 'integer',
+                                units: ['px'],
+                                defaults: '0px'
+                            }, {
+                                name: 'Rahmenstil',
+                                property: 'border-style',
+                                type: 'select',
+                                defaults: 'solid',
+                                options: [
+                                    {value: 'none', name: 'Kein'},
+                                    {value: 'solid', name: 'Durchgezogen'},
+                                    {value: 'dotted', name: 'Gepunktet'},
+                                    {value: 'dashed', name: 'Gestrichelt'},
+                                    {value: 'double', name: 'Doppelt'}
+                                ]
+                            }, {
+                                name: 'Rahmenfarbe',
+                                property: 'border-color',
+                                type: 'color'
+                            }, {
+                                property: 'border-radius',
+                                name: 'Eckenradius (Form)',
+                                properties: [{
+                                    name: 'Oben Links',
+                                    property: 'border-top-left-radius',
+                                    type: 'integer',
+                                    units: ['px', '%'],
+                                    defaults: '0'
+                                }, {
+                                    name: 'Oben Rechts',
+                                    property: 'border-top-right-radius',
+                                    type: 'integer',
+                                    units: ['px', '%'],
+                                    defaults: '0'
+                                }, {
+                                    name: 'Unten Rechts',
+                                    property: 'border-bottom-right-radius',
+                                    type: 'integer',
+                                    units: ['px', '%'],
+                                    defaults: '0'
+                                }, {
+                                    name: 'Unten Links',
+                                    property: 'border-bottom-left-radius',
+                                    type: 'integer',
+                                    units: ['px', '%'],
+                                    defaults: '0'
+                                }]
+                            }]
+                        }, {
+                            name: 'Schatten & Effekte',
+                            open: false,
+                            buildProps: ['box-shadow', 'opacity', 'transform'],
+                            properties: [{
+                                name: 'Box Schatten',
+                                property: 'box-shadow',
+                                type: 'stack',
+                                properties: [{
+                                    name: 'Horizontal',
+                                    property: 'box-shadow-h',
+                                    type: 'integer',
+                                    units: ['px'],
+                                    defaults: '0'
+                                }, {
+                                    name: 'Vertikal',
+                                    property: 'box-shadow-v',
+                                    type: 'integer',
+                                    units: ['px'],
+                                    defaults: '0'
+                                }, {
+                                    name: 'Unschärfe',
+                                    property: 'box-shadow-blur',
+                                    type: 'integer',
+                                    units: ['px'],
+                                    defaults: '5'
+                                }, {
+                                    name: 'Ausbreitung',
+                                    property: 'box-shadow-spread',
+                                    type: 'integer',
+                                    units: ['px'],
+                                    defaults: '0'
+                                }, {
+                                    name: 'Farbe',
+                                    property: 'box-shadow-color',
+                                    type: 'color',
+                                    defaults: 'rgba(0,0,0,0.3)'
+                                }]
+                            }, {
+                                name: 'Transparenz',
+                                property: 'opacity',
+                                type: 'slider',
+                                defaults: '1',
+                                step: 0.01,
+                                max: 1,
+                                min: 0
+                            }, {
+                                name: 'Transformation',
+                                property: 'transform',
+                                type: 'select',
+                                defaults: 'none',
+                                options: [
+                                    {value: 'none', name: 'Keine'},
+                                    {value: 'rotate(45deg)', name: 'Drehen 45°'},
+                                    {value: 'scale(1.2)', name: 'Vergrößern'},
+                                    {value: 'scale(0.8)', name: 'Verkleinern'},
+                                    {value: 'skewX(10deg)', name: 'Schräg X'},
+                                    {value: 'skewY(10deg)', name: 'Schräg Y'}
+                                ]
+                            }]
+                        }, {
+                            name: 'Layout & Display',
+                            open: false,
+                            buildProps: ['display', 'position', 'top', 'right', 'bottom', 'left', 'flex-direction', 'justify-content', 'align-items'],
+                            properties: [{
+                                name: 'Display',
+                                property: 'display',
+                                type: 'select',
+                                defaults: 'block',
+                                options: [
+                                    {value: 'block', name: 'Block'},
+                                    {value: 'inline', name: 'Inline'},
+                                    {value: 'inline-block', name: 'Inline Block'},
+                                    {value: 'flex', name: 'Flexbox'},
+                                    {value: 'grid', name: 'Grid'},
+                                    {value: 'none', name: 'Versteckt'}
+                                ]
+                            }, {
+                                name: 'Position',
+                                property: 'position',
+                                type: 'select',
+                                defaults: 'static',
+                                options: [
+                                    {value: 'static', name: 'Statisch'},
+                                    {value: 'relative', name: 'Relativ'},
+                                    {value: 'absolute', name: 'Absolut'},
+                                    {value: 'fixed', name: 'Fixiert'},
+                                    {value: 'sticky', name: 'Sticky'}
+                                ]
+                            }, {
+                                name: 'Flex Richtung',
+                                property: 'flex-direction',
+                                type: 'radio',
+                                defaults: 'row',
+                                options: [
+                                    {value: 'row', name: 'Zeile'},
+                                    {value: 'column', name: 'Spalte'}
+                                ]
+                            }, {
+                                name: 'Horizontal Ausrichtung',
+                                property: 'justify-content',
+                                type: 'select',
+                                defaults: 'flex-start',
+                                options: [
+                                    {value: 'flex-start', name: 'Start'},
+                                    {value: 'center', name: 'Mitte'},
+                                    {value: 'flex-end', name: 'Ende'},
+                                    {value: 'space-between', name: 'Space Between'},
+                                    {value: 'space-around', name: 'Space Around'}
+                                ]
+                            }, {
+                                name: 'Vertikal Ausrichtung',
+                                property: 'align-items',
+                                type: 'select',
+                                defaults: 'stretch',
+                                options: [
+                                    {value: 'flex-start', name: 'Start'},
+                                    {value: 'center', name: 'Mitte'},
+                                    {value: 'flex-end', name: 'Ende'},
+                                    {value: 'stretch', name: 'Stretch'}
+                                ]
+                            }]
+                        }]
+                    },
+
+                    // Layer manager on the left
+                    layerManager: {
+                        appendTo: '.layers-container'
+                    }
+                });
+
+                console.log('GrapesJS initialized successfully');
+
+                // Enable Rich Text Editor for text elements
+                editor.RichTextEditor.add('bold', {
+                    icon: '<b>B</b>',
+                    attributes: {title: 'Fett'},
+                    result: rte => rte.exec('bold')
+                });
+
+                editor.RichTextEditor.add('italic', {
+                    icon: '<i>I</i>',
+                    attributes: {title: 'Kursiv'},
+                    result: rte => rte.exec('italic')
+                });
+
+                editor.RichTextEditor.add('underline', {
+                    icon: '<u>U</u>',
+                    attributes: {title: 'Unterstrichen'},
+                    result: rte => rte.exec('underline')
+                });
+
+                editor.RichTextEditor.add('link', {
+                    icon: '🔗',
+                    attributes: {title: 'Link einfügen'},
+                    result: rte => {
+                        const url = prompt('Link URL eingeben:');
+                        if (url) rte.exec('createLink', url);
+                    }
+                });
+
+                // Add custom toolbar that appears when selecting elements
+                editor.on('component:selected', (component) => {
+                    console.log('Component selected:', component.get('type'));
+                    showQuickEditToolbar(component);
+                });
+
+                editor.on('component:deselected', () => {
+                    hideQuickEditToolbar();
+                });
+
+                // Add custom blocks
+                addCustomBlocks();
+
+                // Load existing website content
+                loadWebsiteContent();
+
+            } catch (error) {
+                console.error('Error initializing GrapesJS:', error);
+                showToast('Fehler beim Initialisieren des Editors', 'error');
+            }
+        }
+
+        // Add custom blocks for different components
+        function addCustomBlocks() {
+            const bm = editor.BlockManager;
+
+            // Basic Components
+            bm.add('text', {
+                label: '📝 Text',
+                category: 'Basis',
+                content: '<div>Text hier einfügen</div>'
+            });
+
+            bm.add('heading', {
+                label: '📰 Überschrift',
+                category: 'Basis',
+                content: '<h2>Überschrift</h2>'
+            });
+
+            bm.add('image', {
+                label: '🖼️ Bild',
+                category: 'Basis',
+                content: { type: 'image' }
+            });
+
+            bm.add('link', {
+                label: '🔗 Link',
+                category: 'Basis',
+                content: '<a href="#">Link</a>'
+            });
+
+            // Layout Components
+            bm.add('container', {
+                label: '📦 Container',
+                category: 'Layout',
+                content: '<div class="container" style="padding: 20px; max-width: 1200px; margin: 0 auto;"><p>Container</p></div>'
+            });
+
+            bm.add('row', {
+                label: '➖ Zeile',
+                category: 'Layout',
+                content: '<div class="row" style="display: flex; flex-wrap: wrap; margin: -10px;"><div class="col" style="flex: 1; padding: 10px;">Spalte 1</div><div class="col" style="flex: 1; padding: 10px;">Spalte 2</div></div>'
+            });
+
+            // Form Components
+            bm.add('input', {
+                label: '📝 Input',
+                category: 'Formulare',
+                content: '<input type="text" placeholder="Text eingeben" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px;"/>'
+            });
+
+            bm.add('button', {
+                label: '🔘 Button',
+                category: 'Formulare',
+                content: '<button style="padding: 10px 20px; background: #667eea; color: white; border: none; border-radius: 5px; cursor: pointer;">Button</button>'
+            });
+
+            bm.add('textarea', {
+                label: '📝 Textarea',
+                category: 'Formulare',
+                content: '<textarea placeholder="Text eingeben" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; min-height: 100px;"></textarea>'
+            });
+
+            // Advanced Components
+            bm.add('video', {
+                label: '🎥 Video',
+                category: 'Erweitert',
+                content: { type: 'video' }
+            });
+
+            bm.add('map', {
+                label: '🗺️ Karte',
+                category: 'Erweitert',
+                content: '<div class="map" style="width: 100%; height: 400px; background: #e0e0e0; display: flex; align-items: center; justify-content: center;"><p>Karte (Google Maps iframe hier einfügen)</p></div>'
+            });
+
+            console.log('Blocks added');
+        }
+
+        // Load website content from API
+        async function loadWebsiteContent() {
+            showLoading(true);
+            try {
+                const response = await fetch(`/api/websites/${websiteName}`);
+                if (!response.ok) throw new Error('Fehler beim Laden');
+
+                const data = await response.json();
+                console.log('API data:', data);
+
+                if (data.html) {
+                    // Parse HTML
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(data.html, 'text/html');
+
+                    // Extract body content
+                    const bodyContent = doc.body ? doc.body.innerHTML : '';
+                    console.log('Body content:', bodyContent);
+
+                    // Extract CSS
+                    const styleTags = doc.querySelectorAll('style');
+                    let cssContent = '';
+                    styleTags.forEach(styleTag => {
+                        cssContent += styleTag.textContent + '\n';
+                    });
+                    console.log('CSS content:', cssContent);
+
+                    // Set content in editor with a small delay
+                    setTimeout(() => {
+                        if (bodyContent.trim()) {
+                            editor.setComponents(bodyContent);
+                            console.log('Components set in editor');
+                            console.log('Editor components:', editor.getComponents());
+                        }
+
+                        if (cssContent.trim()) {
+                            editor.setStyle(cssContent);
+                            console.log('Styles set in editor');
+                            console.log('Editor CSS:', editor.getCss());
+                        }
+
+                        // Get the canvas and check its content
+                        const wrapper = editor.DomComponents.getWrapper();
+                        console.log('Canvas wrapper:', wrapper);
+                        console.log('Wrapper HTML:', wrapper ? wrapper.toHTML() : 'null');
+
+                        // Force canvas refresh
+                        editor.render();
+
+                        // Check if canvas iframe exists
+                        const canvasFrame = document.querySelector('.gjs-frame');
+                        console.log('Canvas iframe found:', canvasFrame);
+
+                        if (canvasFrame && canvasFrame.contentDocument) {
+                            console.log('Canvas body HTML:', canvasFrame.contentDocument.body.innerHTML);
+                        }
+
+                        showToast('Website geladen', 'success');
+                    }, 300);
+                } else {
+                    showToast('Keine HTML-Daten gefunden', 'info');
+                }
+            } catch (error) {
+                console.error('Load error:', error);
+                showToast('Fehler beim Laden: ' + error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Save website
+        async function saveWebsite() {
+            if (!editor) {
+                showToast('Editor nicht bereit', 'error');
+                return;
+            }
+
+            showLoading(true);
+            try {
+                const html = editor.getHtml();
+                const css = editor.getCss();
+
+                const fullHtml = `<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${websiteName}</title>
+    <style>
+        ${css}
+    </style>
+</head>
+<body>
+    ${html}
+</body>
+</html>`;
+
+                const response = await fetch(`/api/websites/${websiteName}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ html: fullHtml })
+                });
+
+                if (!response.ok) throw new Error('Fehler beim Speichern');
+
+                showToast('Website erfolgreich gespeichert!', 'success');
+            } catch (error) {
+                showToast('Fehler beim Speichern: ' + error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Preview website
+        function previewWebsite() {
+            window.open(`/preview/${websiteName}`, '_blank');
+        }
+
+        // Go back to main page
+        function goBack() {
+            window.location.href = '/';
+        }
+
+        // Toggle code view modal
+        function toggleCodeView() {
+            if (!editor) {
+                showToast('Editor nicht bereit', 'error');
+                return;
+            }
+
+            const modal = document.getElementById('codeModal');
+            const isActive = modal.classList.contains('active');
+
+            if (!isActive) {
+                const html = editor.getHtml();
+                const css = editor.getCss();
+
+                // Set editable textareas instead of pre tags
+                document.getElementById('htmlTextarea').value = formatHTML(html);
+                document.getElementById('cssTextarea').value = formatCSS(css);
+
+                modal.classList.add('active');
+            } else {
+                modal.classList.remove('active');
+            }
+        }
+
+        // Apply code changes from modal
+        function applyCodeChanges() {
+            if (!editor) {
+                showToast('Editor nicht bereit', 'error');
+                return;
+            }
+
+            try {
+                const html = document.getElementById('htmlTextarea').value;
+                const css = document.getElementById('cssTextarea').value;
+
+                // Update editor with new HTML and CSS
+                editor.setComponents(html);
+                editor.setStyle(css);
+
+                showToast('Code-Änderungen übernommen!', 'success');
+                toggleCodeView(); // Close modal
+            } catch (error) {
+                console.error('Error applying code changes:', error);
+                showToast('Fehler beim Übernehmen der Änderungen: ' + error.message, 'error');
+            }
+        }
+
+        // Switch between HTML and CSS tabs
+        function switchCodeTab(tab) {
+            document.querySelectorAll('.code-tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            document.querySelectorAll('.code-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.getElementById(tab + 'Code').classList.add('active');
+        }
+
+        // Format HTML
+        function formatHTML(html) {
+            if (!html) return 'Kein HTML vorhanden';
+            let formatted = html.replace(/></g, '>\n<');
+            return formatted;
+        }
+
+        // Format CSS
+        function formatCSS(css) {
+            if (!css) return 'Kein CSS vorhanden';
+            let formatted = css.replace(/\{/g, ' {\n  ');
+            formatted = formatted.replace(/\}/g, '\n}\n');
+            formatted = formatted.replace(/;/g, ';\n  ');
+            return formatted.trim();
+        }
+
+        // Show toast notification
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        // Show/hide loading indicator
+        function showLoading(show) {
+            const loading = document.getElementById('loading');
+            loading.classList.toggle('active', show);
+        }
+
+        // Close modal when clicking outside
+        document.addEventListener('click', (e) => {
+            const modal = document.getElementById('codeModal');
+            if (e.target === modal) {
+                modal.classList.remove('active');
+            }
+        });
+
+        // Quick Edit Toolbar Functions
+        let currentComponent = null;
+
+        function showQuickEditToolbar(component) {
+            currentComponent = component;
+            const toolbar = document.getElementById('quick-edit-toolbar');
+            const content = document.getElementById('toolbar-content');
+            const typeLabel = document.getElementById('toolbar-element-type');
+
+            const type = component.get('type');
+            typeLabel.textContent = `${type.toUpperCase()} bearbeiten`;
+
+            // Build toolbar content based on element type
+            let html = '';
+
+            // Common options for all elements
+            html += `<div class="toolbar-section">
+                <div class="toolbar-section-title">Hintergrundfarbe</div>
+                <input type="color" class="toolbar-color-input" id="quick-bg-color" value="${component.getStyle('background-color') || '#ffffff'}" onchange="updateComponentStyle('background-color', this.value)">
+            </div>`;
+
+            html += `<div class="toolbar-section">
+                <div class="toolbar-section-title">Rahmen</div>
+                <input type="number" class="toolbar-input" placeholder="Rahmenbreite (px)" value="${parseInt(component.getStyle('border-width')) || 0}" onchange="updateComponentStyle('border-width', this.value + 'px')">
+                <select class="toolbar-select" onchange="updateComponentStyle('border-style', this.value)">
+                    <option value="solid">Durchgezogen</option>
+                    <option value="dashed">Gestrichelt</option>
+                    <option value="dotted">Gepunktet</option>
+                </select>
+                <input type="color" class="toolbar-color-input" id="quick-border-color" value="${component.getStyle('border-color') || '#000000'}" onchange="updateComponentStyle('border-color', this.value)">
+            </div>`;
+
+            html += `<div class="toolbar-section">
+                <div class="toolbar-section-title">Eckenradius (Form)</div>
+                <input type="number" class="toolbar-input" placeholder="Radius (px oder %)" value="${parseInt(component.getStyle('border-radius')) || 0}" onchange="updateComponentStyle('border-radius', this.value + 'px')">
+            </div>`;
+
+            html += `<div class="toolbar-section">
+                <div class="toolbar-section-title">Padding (Innenabstand)</div>
+                <input type="number" class="toolbar-input" placeholder="Padding (px)" value="${parseInt(component.getStyle('padding')) || 0}" onchange="updateComponentStyle('padding', this.value + 'px')">
+            </div>`;
+
+            html += `<div class="toolbar-section">
+                <div class="toolbar-section-title">Margin (Außenabstand)</div>
+                <input type="number" class="toolbar-input" placeholder="Margin (px)" value="${parseInt(component.getStyle('margin')) || 0}" onchange="updateComponentStyle('margin', this.value + 'px')">
+            </div>`;
+
+            // Text-specific options
+            if (type === 'text' || component.get('editable')) {
+                html += `<div class="toolbar-section">
+                    <div class="toolbar-section-title">Textfarbe</div>
+                    <input type="color" class="toolbar-color-input" id="quick-text-color" value="${component.getStyle('color') || '#000000'}" onchange="updateComponentStyle('color', this.value)">
+                </div>`;
+
+                html += `<div class="toolbar-section">
+                    <div class="toolbar-section-title">Schriftgröße</div>
+                    <input type="number" class="toolbar-input" placeholder="Schriftgröße (px)" value="${parseInt(component.getStyle('font-size')) || 16}" onchange="updateComponentStyle('font-size', this.value + 'px')">
+                </div>`;
+            }
+
+            // Action buttons
+            html += `<div class="toolbar-section">
+                <button class="toolbar-button" onclick="duplicateComponent()">📋 Duplizieren</button>
+                <button class="toolbar-button toolbar-button-danger" onclick="deleteComponent()">🗑️ Löschen</button>
+            </div>`;
+
+            content.innerHTML = html;
+            toolbar.classList.add('active');
+        }
+
+        function hideQuickEditToolbar() {
+            const toolbar = document.getElementById('quick-edit-toolbar');
+            toolbar.classList.remove('active');
+            currentComponent = null;
+        }
+
+        function updateComponentStyle(property, value) {
+            if (!currentComponent) return;
+            currentComponent.addStyle({ [property]: value });
+            console.log(`Updated ${property} to ${value}`);
+        }
+
+        function duplicateComponent() {
+            if (!currentComponent) return;
+            const parent = currentComponent.parent();
+            const clone = currentComponent.clone();
+            parent.append(clone);
+            showToast('Element dupliziert', 'success');
+        }
+
+        function deleteComponent() {
+            if (!currentComponent) return;
+            if (confirm('Möchtest du dieses Element wirklich löschen?')) {
+                currentComponent.remove();
+                hideQuickEditToolbar();
+                showToast('Element gelöscht', 'success');
+            }
+        }
+
+        // Initialize editor on page load
+        window.addEventListener('DOMContentLoaded', initEditor);
+    </script>
+</body>
+</html>

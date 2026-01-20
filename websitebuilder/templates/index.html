@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Website Builder</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Website Builder</h1>
+            <p>Erstelle und verwalte deine Websites</p>
+        </header>
+
+        <section class="create-website">
+            <h2>Neue Website erstellen</h2>
+            <form id="createWebsiteForm">
+                <div class="form-group">
+                    <label for="websiteName">Website Name:</label>
+                    <input type="text" id="websiteName" name="name" required placeholder="meine-website">
+                    <small>Nur Buchstaben, Zahlen, Bindestriche und Unterstriche</small>
+                </div>
+                <div class="form-group">
+                    <label for="websiteTitle">Titel:</label>
+                    <input type="text" id="websiteTitle" name="title" required placeholder="Meine Website">
+                </div>
+                <div class="form-group">
+                    <label for="websiteDescription">Beschreibung:</label>
+                    <textarea id="websiteDescription" name="description" rows="3" placeholder="Beschreibung deiner Website"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Website erstellen</button>
+            </form>
+        </section>
+
+        <section class="websites-list">
+            <h2>Meine Websites</h2>
+            <div id="websitesList" class="websites-grid">
+                <p class="loading">Lade Websites...</p>
+            </div>
+        </section>
+
+        <section id="editorSection" class="editor-section" style="display: none;">
+            <h2>Website bearbeiten: <span id="currentWebsiteName"></span></h2>
+            <div class="editor-controls">
+                <button id="saveWebsite" class="btn btn-success">Speichern</button>
+                <button id="previewWebsite" class="btn btn-info">Vorschau</button>
+                <button id="closeEditor" class="btn btn-secondary">Schließen</button>
+            </div>
+            <div class="editor-container">
+                <div class="editor-tabs">
+                    <button class="tab-btn active" data-tab="html">HTML</button>
+                    <button class="tab-btn" data-tab="config">Konfiguration</button>
+                </div>
+                <div class="tab-content">
+                    <div id="htmlTab" class="tab-pane active">
+                        <textarea id="htmlEditor" rows="20"></textarea>
+                    </div>
+                    <div id="configTab" class="tab-pane">
+                        <div class="form-group">
+                            <label for="editTitle">Titel:</label>
+                            <input type="text" id="editTitle" class="config-input">
+                        </div>
+                        <div class="form-group">
+                            <label for="editDescription">Beschreibung:</label>
+                            <textarea id="editDescription" rows="3" class="config-input"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div id="messageBox" class="message-box"></div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

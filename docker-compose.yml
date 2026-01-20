@@ -1,0 +1,21 @@
+services:
+  websitebuilder:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: websitebuilder
+    ports:
+      - "${PORT:-40999}:${PORT:-40999}"
+    environment:
+      - PORT=${PORT:-40999}
+      - DEBUG=${DEBUG:-False}
+      - WEBSITES_DIR=${WEBSITES_DIR:-/app/websites}
+    volumes:
+      - ./websites:/app/websites
+    restart: unless-stopped
+    networks:
+      - websitebuilder-network
+
+networks:
+  websitebuilder-network:
+    driver: bridge
